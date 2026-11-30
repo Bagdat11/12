@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Жауап жіберу</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0; padding: 20px; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      background: {{ "#052e16" if side == "pros" else "#450a0a" }}; color: #fff;
+    }
+    .box {
+      width: 100%; max-width: 440px; background: rgba(15, 23, 42, 0.9);
+      padding: 24px; border-radius: 20px; border: 2px solid {{ "#22c55e" if side == "pros" else "#ef4444" }};
+    }
+    h2 { margin-top: 0; }
+    input, textarea {
+      width: 100%; padding: 14px; border-radius: 12px; border: 1px solid #475569;
+      background: #1e293b; color: #fff; font-size: 1.05rem; margin-bottom: 12px;
+    }
+    button {
+      width: 100%; padding: 15px; border: none; border-radius: 12px; font-size: 1.1rem; font-weight: 800;
+      cursor: pointer; color: #fff; background: {{ "#16a34a" if side == "pros" else "#dc2626" }};
+    }
+    .msg { margin-top: 12px; font-weight: 700; min-height: 24px; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h2>{{ "🟢 ЖИ Пайдасы" if side == "pros" else "🔴 ЖИ Зияны" }}</h2>
+    <input id="author" type="text" placeholder="Атыңыз (міндетті емес)" />
+    <textarea id="idea" rows="3" placeholder="Өз ойыңызды жазыңыз..."></textarea>
+    <button onclick="sendIdea()">Жіберу</button>
+    <div class="msg" id="msg"></div>
+  </div>
+
+  <script>
+    const side = "{{ side }}";
+    const proto = location.protocol === "https:" ? "wss" : "ws";
+    const ws = new WebSocket(`${proto}://${location.host}/ws`);
+    const msgEl = document.getElementById("msg");
+
+    ws.onmessage = (event) => {
+      const data = JSON.parse(event.data);
+      if (data.type === "error") {
+        msgEl.style.color = "#f87171";
+        msgEl.textContent = "⚠️ " + data.message;
+      } else if (data.type === "state" && data.finished) {
+        msgEl.style.color = "#facc15";
+        msgEl.textContent = "⏱ Уақыт аяқталды!";
+      }
+    };
+
+    function sendIdea() {
+      const input = document.getElementById("idea");
+      const author = document.getElementById("author").value.trim();
+      const text = input.value.trim();
+      if (!text) return;
+      ws.send(JSON.stringify({ action: "submit_idea", side, text, author }));
+      input.value = "";
+      msgEl.style.color = "#4ade80";
+      msgEl.textContent = "✅ Тақтаға жіберілді!";
+    }
+  </script>
+</body>
+</html>

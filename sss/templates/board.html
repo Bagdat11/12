@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ЖИ Жарысы — Интерактивті тақта</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #0f172a; color: #f8fafc; }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; padding: 14px 24px; background: #1e293b; border-bottom: 1px solid #334155;
+    }
+    .timer { font-size: 2rem; font-weight: 800; color: #38bdf8; min-width: 110px; text-align: center; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button {
+      border: none; border-radius: 10px; padding: 10px 14px; font-weight: 700;
+      cursor: pointer; background: #334155; color: #fff; font-size: 0.95rem;
+    }
+    button:hover { filter: brightness(1.12); }
+    .btn-green { background: #16a34a; }
+    .btn-amber { background: #d97706; }
+    .btn-red { background: #dc2626; }
+    .btn-blue { background: #2563eb; }
+
+    .grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 20px 24px;
+    }
+    .col {
+      background: #1e293b; border-radius: 18px; padding: 18px; border: 2px solid #334155;
+      min-height: 72vh;
+    }
+    .col.pros { border-color: #22c55e; }
+    .col.cons { border-color: #ef4444; }
+    .col-top {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      margin-bottom: 14px;
+    }
+    .score { font-size: 2.2rem; font-weight: 900; padding: 4px 16px; border-radius: 12px; background: #0f172a; }
+    .qr-box {
+      display: flex; align-items: center; gap: 12px; background: #0f172a;
+      padding: 10px 12px; border-radius: 14px; margin-bottom: 14px;
+    }
+    .qr-box img { width: 88px; height: 88px; border-radius: 8px; background: #fff; }
+    .qr-url { font-size: 0.8rem; color: #94a3b8; word-break: break-all; }
+
+    .card {
+      background: #0f172a; border-radius: 12px; padding: 12px 14px; margin-bottom: 10px;
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+      font-size: 1.1rem;
+    }
+    .del-btn { background: transparent; color: #94a3b8; padding: 2px 8px; font-size: 1rem; }
+
+    .modal-bg {
+      display: none; position: fixed; inset: 0; background: rgba(2, 6, 23, 0.82);
+      align-items: center; justify-content: center; z-index: 50;
+    }
+    .modal-bg.show { display: flex; }
+    .modal {
+      background: #1e293b; border: 2px solid #38bdf8; border-radius: 22px;
+      padding: 32px; text-align: center; max-width: 520px; width: 92%;
+    }
+    .winner-title { font-size: 2rem; font-weight: 900; color: #facc15; margin: 10px 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <div style="font-size:1.25rem; font-weight:800;">⚡ Жасанды интеллект: Пайдасы мен Зияны</div>
+    <div class="timer" id="timer">03:00</div>
+    <div class="controls">
+      <button onclick="setMin(1)">1 мин</button>
+      <button onclick="setMin(2)">2 мин</button>
+      <button onclick="setMin(3)">3 мин</button>
+      <button onclick="setMin(5)">5 мин</button>
+      <button class="btn-green" onclick="send({action:'start_timer'})">▶ Бастау</button>
+      <button class="btn-amber" onclick="send({action:'pause_timer'})">⏸ Кідірту</button>
+      <button class="btn-blue" onclick="send({action:'finish_game'})">🏆 Нәтиже</button>
+      <button class="btn-red" onclick="send({action:'reset_game'})">↺ Қайта</button>
+    </div>
+  </header>
+
+  <div class="grid">
+    <div class="col pros">
+      <div class="col-top">
+        <h2 style="margin:0; color:#4ade80;">🟢 1-ТОП: ЖИ Пайдасы</h2>
+        <div class="score" id="score-pros">0</div>
+      </div>
+      <div class="qr-box">
+        <img src="data:image/png;base64,{{ pros_qr }}" alt="QR Pros" />
+        <div>
+          <div style="font-weight:700;">Телефонмен сканерлеңіз</div>
+          <div class="qr-url">{{ pros_url }}</div>
+        </div>
+      </div>
+      <div id="list-pros"></div>
+    </div>
+
+    <div class="col cons">
+      <div class="col-top">
+        <h2 style="margin:0; color:#f87171;">🔴 2-ТОП: ЖИ Зияны</h2>
+        <div class="score" id="score-cons">0</div>
+      </div>
+      <div class="qr-box">
+        <img src="data:image/png;base64,{{ cons_qr }}" alt="QR Cons" />
+        <div>
+          <div style="font-weight:700;">Телефонмен сканерлеңіз</div>
+          <div class="qr-url">{{ cons_url }}</div>
+        </div>
+      </div>
+      <div id="list-cons"></div>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="result-modal">
+    <div class="modal">
+      <div style="font-size:3rem;">🏆</div>
+      <div class="winner-title" id="winner-text">Жеңімпаз анықталды!</div>
+      <p id="summary-text" style="font-size:1.15rem; color:#cbd5e1;"></p>
+      <button class="btn-blue" onclick="document.getElementById('result-modal').classList.remove('show')">Жабу</button>
+    </div>
+  </div>
+
+  <script>
+    const proto = location.protocol === "https:" ? "wss" : "ws";
+    const ws = new WebSocket(`${proto}://${location.host}/ws`);
+    let latestState = null;
+
+    function send(obj) {
+      if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(obj));
+    }
+
+    function setMin(m) {
+      send({ action: "set_duration", minutes: m });
+    }
+
+    setInterval(() => {
+      if (latestState && latestState.running && !latestState.finished) {
+        send({ action: "tick" });
+      }
+    }, 1000);
+
+    function fmtTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, "0");
+      const s = String(sec % 60).padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    function renderList(elId, items) {
+      const el = document.getElementById(elId);
+      el.innerHTML = items.map((it, idx) => `
+        <div class="card">
+          <div>
+            <strong>#${items.length - idx}</strong> ${it.text}
+            ${it.author ? `<span style="color:#94a3b8; font-size:0.9rem;"> (${it.author})</span>` : ""}
+          </div>
+          <button class="del-btn" onclick="send({action:'delete_item', id:${it.id}})">✕</button>
+        </div>
+      `).join("");
+    }
+
+    ws.onmessage = (event) => {
+      const data = JSON.parse(event.data);
+      if (data.type !== "state") return;
+      latestState = data;
+
+      document.getElementById("timer").textContent = fmtTime(data.remaining_sec);
+      document.getElementById("score-pros").textContent = data.scores.pros;
+      document.getElementById("score-cons").textContent = data.scores.cons;
+
+      renderList("list-pros", data.items.filter(x => x.side === "pros"));
+      renderList("list-cons", data.items.filter(x => x.side === "cons"));
+
+      if (data.finished) {
+        const p = data.scores.pros;
+        const c = data.scores.cons;
+        let w = "🤝 Достық жеңді (Тең ұпай)!";
+        if (p > c) w = "🟢 1-ТОП (ЖИ Пайдасы) ЖЕҢДІ!";
+        if (c > p) w = "🔴 2-ТОП (ЖИ Зияны) ЖЕҢДІ!";
+        document.getElementById("winner-text").textContent = w;
+        document.getElementById("summary-text").textContent = `ЖИ Пайдасы: ${p} ұпай  |  ЖИ Зияны: ${c} ұпай`;
+        document.getElementById("result-modal").classList.add("show");
+      }
+    };
+  </script>
+</body>
+</html>
